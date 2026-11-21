@@ -107,7 +107,7 @@ public class ProgramInfoFactory : IProgramInfoFactory
                 info.IsSports |= contentType.Level1Type == 0x4;
                 info.IsKids |= contentType.Level1Type == 0x5;
                 info.IsEducational |= contentType.Level1Type == 0x9;
-                // info.Genres.Add(contentType.Level2TypeString);
+                info.Genres.Add(contentType.ContentTypeInfo.Description);
             }
 
             yield return info;

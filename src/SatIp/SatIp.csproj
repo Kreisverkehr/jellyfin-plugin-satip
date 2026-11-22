@@ -23,8 +23,8 @@
     </PackageReference>
     <PackageReference Include="Kreisverkehr.NetUpnp" Version="0.2.0" />
     <PackageReference Include="Kreisverkehr.NetSsdp" Version="0.2.0" />
-    <PackageReference Include="Kreisverkehr.DvbMetadataDecoder" Version="0.2.2" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.14" />
+    <PackageReference Include="Kreisverkehr.DvbMetadataDecoder" Version="0.3.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.15" />
   </ItemGroup>
 
 </Project>

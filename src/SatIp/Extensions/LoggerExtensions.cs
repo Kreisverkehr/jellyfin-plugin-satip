@@ -385,7 +385,7 @@ internal static partial class LoggerExtensions
         EventId = 4020,
         EventName = "SAT>IP LiveStream failure",
         Level = LogLevel.Warning,
-        Message = "Failure while receiving SAT>IP livestream data: {exception}"
+        Message = "Failure while receiving SAT>IP livestream data"
         )]
     internal static partial void LogSatIpLiveStreamFailure(this ILogger logger, Exception exception);
 

@@ -26,7 +26,7 @@ public class ProgramInfoFactory : IProgramInfoFactory
     {
         foreach (var item in eit.Events)
         {
-            if(item.StartTime is null)
+            if (item.StartTime is null)
                 continue;
 
             byte[] id = [
@@ -47,7 +47,7 @@ public class ProgramInfoFactory : IProgramInfoFactory
                 (byte)(item.StartTime.Value.Ticks >> 8),
                 (byte)item.StartTime.Value.Ticks
             ];
-            
+
             var info = new ProgramInfo(_loggerFactory.CreateLogger<ProgramInfo>())
             {
                 Id = new Guid(id).ToString()
@@ -107,7 +107,8 @@ public class ProgramInfoFactory : IProgramInfoFactory
                 info.IsSports |= contentType.Level1Type == 0x4;
                 info.IsKids |= contentType.Level1Type == 0x5;
                 info.IsEducational |= contentType.Level1Type == 0x9;
-                info.Genres.Add(contentType.ContentTypeInfo.Description);
+                if (contentType.ContentTypeInfo != null)
+                    info.Genres.Add(contentType.ContentTypeInfo.Description);
             }
 
             yield return info;

@@ -1,6 +1,5 @@
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Dvb;
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Extensions;
-using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.LiveTv;
 using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.LiveTv;
@@ -10,13 +9,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Kreisverkehr.Jellyfin.Plugin.SatIp;
 
-public interface ISatIpListingsProvider : IListingsProvider;
-
-public class ListingsProvider : ISatIpListingsProvider
+public class ListingsProvider : IListingsProvider
 {
     private readonly ILogger<ListingsProvider> _logger;
-    private readonly IConfigurationManager _configurationManager;
-    private readonly ISatIpTunerHost _tunerHost;
+    private readonly ISatIpClient _satIpClient;
     private readonly ITaskManager _taskManager;
     private readonly IServiceProvider _serviceProvider;
     private readonly Dictionary<Uri, (AsyncServiceScope scope, IEpgScanner epgScanner)> _scanners = [];
@@ -25,11 +21,10 @@ public class ListingsProvider : ISatIpListingsProvider
 
     public string Type => "satip";
 
-    public ListingsProvider(ILogger<ListingsProvider> logger, IConfigurationManager configurationManager, ISatIpTunerHost tunerHost, ITaskManager taskManager, IServiceProvider serviceProvider)
+    public ListingsProvider(ILogger<ListingsProvider> logger, ISatIpClient satIpClient, ITaskManager taskManager, IServiceProvider serviceProvider)
     {
         _logger = logger;
-        _configurationManager = configurationManager;
-        _tunerHost = tunerHost;
+        _satIpClient = satIpClient;
         _taskManager = taskManager;
         _serviceProvider = serviceProvider;
 
@@ -38,7 +33,7 @@ public class ListingsProvider : ISatIpListingsProvider
 
     public async Task<List<ChannelInfo>> GetChannels(ListingsProviderInfo info, CancellationToken cancellationToken)
     {
-        var channels = await _tunerHost.GetChannels(true, cancellationToken);
+        var channels = await _satIpClient.GetChannels(true, cancellationToken);
         _logger.LogChannelsReturned("Listings provider", channels.Count);
         if (_logger.IsEnabled(LogLevel.Debug))
         {
@@ -118,7 +113,7 @@ public class ListingsProvider : ISatIpListingsProvider
 
     private async Task<Uri?> GetStreamUriForChannel(string channelId, CancellationToken cancellationToken = default)
     {
-        var mediaSources = await _tunerHost.GetChannelStreamMediaSources(channelId, cancellationToken);
+        var mediaSources = await _satIpClient.GetMediaSources(channelId, cancellationToken);
         var mediaSource = mediaSources.FirstOrDefault();
 
         if (mediaSource == null)

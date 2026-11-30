@@ -13,10 +13,9 @@ public class ServiceRegistrator : IPluginServiceRegistrator
     {
         serviceCollection.AddUpnp();
 
-        serviceCollection.AddSingleton<ISatIpTunerHost, TunerHost>();
-        serviceCollection.AddSingleton<ITunerHost>(sp => sp.GetRequiredService<ISatIpTunerHost>());
-        serviceCollection.AddSingleton<ISatIpListingsProvider, ListingsProvider>();
-        serviceCollection.AddSingleton<IListingsProvider>(sp => sp.GetRequiredService<ISatIpListingsProvider>());
+        serviceCollection.AddSingleton<ISatIpClient, SatIpClient>();
+        serviceCollection.AddSingleton<ITunerHost, TunerHost>();
+        serviceCollection.AddSingleton<IListingsProvider,ListingsProvider>();
         serviceCollection.AddSingleton<IProgramInfoFactory, ProgramInfoFactory>();
         serviceCollection.AddSingleton<IRtpPortAllocator, RtpPortAllocator>();
         serviceCollection.AddSingleton<IRtspSessionFactory, RtspSessionFactory>();

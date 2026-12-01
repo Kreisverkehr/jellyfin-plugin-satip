@@ -111,7 +111,7 @@ public class TunerHost : ITunerHost
         cancellationToken.ThrowIfCancellationRequested();
 
         _logger.LogGetChannelStream(channelId, streamId);
-        var channel = _satIpClient.GetChannelById(channelId);
+        var channel = await _satIpClient.GetChannelById(channelId, cancellationToken);
         if (channel is null)
             throw new ArgumentException($"Channel '{channelId}' was not found.", nameof(channelId));
 

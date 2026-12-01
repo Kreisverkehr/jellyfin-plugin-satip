@@ -20,8 +20,8 @@ public interface ISatIpClient
     IEnumerable<TunerHostInfo> GetTunerHosts();
     Task<List<ChannelInfo>> GetChannels(bool respondFromCache, CancellationToken cancellationToken);
     Task<IEnumerable<ChannelInfo>> GetChannelsForTunerHost(TunerHostInfo tunerHost, bool respondFromCache = true);
-    ChannelInfo? GetChannelById(string channelId);
-    Task<List<MediaSourceInfo>> GetMediaSources(string channelId, CancellationToken cancellationToken);
+    Task<ChannelInfo?> GetChannelById(string channelId, CancellationToken cancellationToken = default);
+    Task<List<MediaSourceInfo>> GetMediaSources(string channelId, CancellationToken cancellationToken = default);
 }
 
 public class SatIpClient : ISatIpClient
@@ -146,7 +146,7 @@ public class SatIpClient : ISatIpClient
         }
     }
 
-    public async Task<List<ChannelInfo>> GetChannels(bool respondFromCache, CancellationToken cancellationToken)
+    public async Task<List<ChannelInfo>> GetChannels(bool respondFromCache, CancellationToken cancellationToken = default)
     {
         var channels = new Dictionary<string, ChannelInfo>(StringComparer.OrdinalIgnoreCase);
         foreach (var tunerHost in GetTunerHosts())
@@ -161,15 +161,14 @@ public class SatIpClient : ISatIpClient
         return channels.Values.ToList();
     }
 
-    public ChannelInfo? GetChannelById(string channelId)
-        => _channelCache.Values
-            .SelectMany(channels => channels)
+    public async Task<ChannelInfo?> GetChannelById(string channelId, CancellationToken cancellationToken = default)
+        => (await GetChannels(respondFromCache: true, cancellationToken))
             .FirstOrDefault(channel => string.Equals(channel.Id, channelId, StringComparison.OrdinalIgnoreCase));
 
     public async Task<List<MediaSourceInfo>> GetMediaSources(string channelId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var channel = GetChannelById(channelId);
+        var channel = await GetChannelById(channelId);
         if (channel is null)
             return [];
 

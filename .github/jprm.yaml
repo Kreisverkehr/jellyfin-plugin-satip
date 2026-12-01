@@ -20,3 +20,4 @@ artifacts:
 
 changelog: |
   - breaking: tuner ids and channel ids have changed. You may need to remove and re add your tuner.
+  - feat: enabled probing of the live stream

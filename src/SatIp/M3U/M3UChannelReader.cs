@@ -78,7 +78,7 @@ public class M3UChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost) : Ch
         RequiresClosing = true,
         IsInfiniteStream = true,
         AnalyzeDurationMs = 3000,
-        SupportsProbing = false,
+        SupportsProbing = true,
         SupportsDirectStream = true,
         SupportsDirectPlay = true,
         SupportsTranscoding = true,

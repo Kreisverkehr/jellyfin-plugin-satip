@@ -28,6 +28,7 @@ internal sealed class SatIpLiveStream : ILiveStream
     private Task? _receiveTask;
     private Task? _closeTask;
     private bool _closed;
+    private Stream? _preBuffer;
 
     public SatIpLiveStream(IRtspSessionFactory rtspSessionFactory, IServerApplicationHost applicationHost, ILogger<SatIpLiveStream> logger, ILogger<RtpPayloadStream> streamLogger, MediaSourceInfo mediaSource, string tunerHostId, string originalStreamId)
     {
@@ -47,6 +48,7 @@ internal sealed class SatIpLiveStream : ILiveStream
         MediaSource.Path = $"{_applicationHost.GetApiUrlForLocalAccess().TrimEnd('/')}/LiveTv/LiveStreamFiles/{UniqueId}/stream.ts";
         MediaSource.Protocol = MediaProtocol.Http;
         _logger.LogSatIpLiveStreamCreated(_streamUri, MediaSource.Path);
+        _preBuffer = CreateStream();
     }
 
     public int ConsumerCount { get; set; } = 1;
@@ -83,6 +85,21 @@ internal sealed class SatIpLiveStream : ILiveStream
     }
 
     public Stream GetStream()
+    {
+        Stream result;
+        if (_preBuffer != null)
+        {
+            result = _preBuffer;
+            _preBuffer = null;
+        }
+        else
+        {
+            result = CreateStream();
+        }
+        return result;
+    }
+
+    private Stream CreateStream()
     {
         RtpPayloadStream stream = new(_streamLogger);
         _streams.Add(stream);
@@ -132,7 +149,7 @@ internal sealed class SatIpLiveStream : ILiveStream
     {
         _logger.LogEnterMethod();
 
-        if(_logger.IsEnabled(LogLevel.Debug))
+        if (_logger.IsEnabled(LogLevel.Debug))
         {
             var stacktrace = new StackTrace(fNeedFileInfo: true);
             _logger.LogSatIpLiveStreamClosed(stacktrace.ToString());
@@ -254,7 +271,7 @@ internal sealed class SatIpLiveStream : ILiveStream
         {
             _logger.LogEnterMethod();
 
-            if(_logger.IsEnabled(LogLevel.Debug))
+            if (_logger.IsEnabled(LogLevel.Debug))
             {
                 var stacktrace = new StackTrace(fNeedFileInfo: true);
                 _logger.LogSatIpPayloadStreamDisposed(stacktrace.ToString());

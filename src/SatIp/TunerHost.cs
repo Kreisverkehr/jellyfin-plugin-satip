@@ -1,8 +1,13 @@
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Extensions;
+using Kreisverkehr.Jellyfin.Plugin.SatIp.Media;
 using MediaBrowser.Common.Configuration;
+using MediaBrowser.Controller;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.LiveTv;
+using MediaBrowser.Controller.MediaEncoding;
+using MediaBrowser.Model.Dlna;
 using MediaBrowser.Model.Dto;
+using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.LiveTv;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -17,6 +22,7 @@ public class TunerHost : ITunerHost
     private readonly IConfigurationManager _configurationManager;
     private readonly IServiceProvider _serviceProvider;
     private readonly ISatIpLiveStreamFactory _liveStreamFactory;
+    private readonly IStreamProbeHelper _streamProbe;
 
     public string Name => "SAT>IP Tuner";
 
@@ -24,13 +30,14 @@ public class TunerHost : ITunerHost
 
     public bool IsSupported => true;
 
-    public TunerHost(ILogger<TunerHost> logger, ISatIpClient satIpClient, IConfigurationManager configurationManager, IServiceProvider serviceProvider, ISatIpLiveStreamFactory liveStreamFactory)
+    public TunerHost(ILogger<TunerHost> logger, ISatIpClient satIpClient, IConfigurationManager configurationManager, IServiceProvider serviceProvider, ISatIpLiveStreamFactory liveStreamFactory, IStreamProbeHelper streamProbe)
     {
         _logger = logger;
         _satIpClient = satIpClient;
         _configurationManager = configurationManager;
         _liveStreamFactory = liveStreamFactory;
         _serviceProvider = serviceProvider;
+        _streamProbe = streamProbe;
     }
 
     public async Task<List<TunerHostInfo>> DiscoverDevices(int discoveryDurationMs, CancellationToken cancellationToken)
@@ -111,10 +118,7 @@ public class TunerHost : ITunerHost
         cancellationToken.ThrowIfCancellationRequested();
 
         _logger.LogGetChannelStream(channelId, streamId);
-        var channel = await _satIpClient.GetChannelById(channelId, cancellationToken);
-        if (channel is null)
-            throw new ArgumentException($"Channel '{channelId}' was not found.", nameof(channelId));
-
+        var channel = await _satIpClient.GetChannelById(channelId, cancellationToken) ?? throw new ArgumentException($"Channel '{channelId}' was not found.", nameof(channelId));
         var mediaSource = (await _satIpClient.GetMediaSources(channelId, cancellationToken)).FirstOrDefault()
             ?? throw new InvalidOperationException($"No media source was found for channel '{channelId}'.");
 
@@ -131,12 +135,47 @@ public class TunerHost : ITunerHost
         }
 
         var newStream = _liveStreamFactory.Create(mediaSource, channel.TunerHostId, streamId);
-        _logger.LogReturningNewStream(channelId, newStream.UniqueId);
-        await newStream.Open(cancellationToken);
+        if (newStream is not IProbeableLiveStream probeableStream)
+        {
+            await newStream.Close();
+            throw new InvalidOperationException("The SAT>IP live stream does not support probing.");
+        }
 
-        _logger.LogExitMethod();
-        return newStream;
+        var streamReady = false;
+
+        try
+        {
+            _logger.LogReturningNewStream(channelId, newStream.UniqueId);
+            await newStream.Open(cancellationToken);
+
+            // await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
+
+            var source = newStream.MediaSource;
+            var info = await _streamProbe.ProbeStream(probeableStream);
+
+            source.MediaStreams = info.MediaStreams.ToArray();
+            source.Bitrate = info.Bitrate;
+            source.Container = info.Container;
+            source.Formats = info.Formats;
+            source.Timestamp = info.Timestamp;
+            source.Video3DFormat = info.Video3DFormat;
+            source.VideoType = info.VideoType;
+            source.SupportsProbing = false;
+            source.AnalyzeDurationMs = 100;
+
+            streamReady = true;
+            _logger.LogExitMethod();
+            return newStream;
+        }
+        finally
+        {
+            if (!streamReady)
+            {
+                await newStream.Close();
+            }
+        }
     }
+
 
     public Task<List<MediaSourceInfo>> GetChannelStreamMediaSources(string channelId, CancellationToken cancellationToken)
         => _satIpClient.GetMediaSources(channelId, cancellationToken);

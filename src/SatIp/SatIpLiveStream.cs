@@ -12,7 +12,13 @@ using System.Diagnostics;
 
 namespace Kreisverkehr.Jellyfin.Plugin.SatIp;
 
-internal sealed class SatIpLiveStream : ILiveStream
+public interface IProbeableLiveStream
+{
+    Stream GetStream();
+    MediaSourceInfo MediaSource { get; }
+}
+
+internal sealed class SatIpLiveStream : ILiveStream, IProbeableLiveStream
 {
     private const int PAYLOAD_BUFFER_COUNT = 16;
     private readonly IRtspSessionFactory _rtspSessionFactory;
@@ -141,8 +147,16 @@ internal sealed class SatIpLiveStream : ILiveStream
     private async Task BroadcastPayloadsAsync(byte[] payload, CancellationToken cancellationToken = default)
     {
         _logger.LogEnterMethod();
-        await Task.WhenAll(_streams.Where(s => !s.IsDisposed).Select(stream => stream.Writer.WriteAsync(payload, cancellationToken).AsTask())).ConfigureAwait(false);
+        await Task.WhenAll(_streams.Where(s => !s.IsDisposed).Select(stream => SafeFeedChannel(stream.Writer, payload, cancellationToken))).ConfigureAwait(false);
         _logger.LogExitMethod();
+    }
+
+    private async Task SafeFeedChannel<T>(ChannelWriter<T> channel, T item, CancellationToken cancellationToken = default)
+    {
+        if(await channel.WaitToWriteAsync(cancellationToken))
+        {
+            channel.TryWrite(item);
+        }
     }
 
     private async Task CloseCoreAsync()

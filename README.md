@@ -35,6 +35,8 @@ The plugin currently:
 - discovers SAT>IP servers and available tuners on the network
 - reads channel entries from the M3U playlist advertised by a compatible server
 - exposes the streams to Jellyfin as SAT>IP Live TV sources
+- probes the live transport stream to discover its actual codecs, audio tracks, and subtitles
+- provides stream metadata to Jellyfin so clients can make better playback decisions, improving compatibility and helping avoid unnecessary transcoding
 - uses a custom DVB metadata decoder for EPG parsing
 - scans EPG data per multiplex instead of per individual channel, which improves the consistency of schedule collection
 
@@ -42,8 +44,6 @@ Channel discovery still depends on the server exposing an M3U playlist. Some SAT
 
 ### Planned
 
-- improve EPG aggregation and reliability across repeated scans and multiple tuners
-- extract more transport-stream metadata such as codecs and stream compatibility hints
 - continue improving compatibility with SAT>IP servers that expose incomplete or non-standard information
 - explore a manual channel scan or fallback flow for servers without M3U playlists
 - implement a custom demultiplexer so a single SAT>IP stream can be shared safely among multiple channels and viewers without one client blocking the others
@@ -53,6 +53,8 @@ These items are still in progress and may evolve as the plugin matures.
 ### Tuner Setup Limitation
 
 Jellyfin's tuner setup currently transfers the selected SAT>IP device into the setup form, but does not visibly show which device was selected. The selection must therefore be trusted for now. After selecting a device, you still need to click **Save** to add it to Jellyfin.
+
+Once a tuner has been configured, the plugin automatically creates the TV guide provider. If the provider is deleted, it is automatically created again. Jellyfin currently displays this provider as **Unknown**; showing its proper name requires a change to the Jellyfin Web client.
 
 Showing a visible confirmation of the selected device before saving requires changes to Jellyfin Web; the plugin cannot change this built-in setup form on its own.
 

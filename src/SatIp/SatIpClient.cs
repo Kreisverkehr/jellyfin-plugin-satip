@@ -60,7 +60,7 @@ public class SatIpClient : ISatIpClient
                     pluginConfig.KnownSatIpHosts.Add(host);
                 }
 
-                foreach (var hostInfo in host.GetTunerHosts())
+                foreach (var hostInfo in host.GetTunerHosts().Where(h => h.DeviceId.Split('/')[1].Equals("M3U", StringComparison.OrdinalIgnoreCase)))
                 {
                     yield return hostInfo;
                 }

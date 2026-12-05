@@ -5,11 +5,11 @@ using MediaBrowser.Model.LiveTv;
 
 namespace Kreisverkehr.Jellyfin.Plugin.SatIp.M3U;
 
-public class M3UChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost) : ChannelReader
+public class M3UChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost) : IChannelReader
 {
     private readonly Dictionary<string, M3uEntry> _entriesByChannelId = new(StringComparer.OrdinalIgnoreCase);
 
-    public override async Task<IEnumerable<ChannelInfo>> GetChannels()
+    public async Task<IEnumerable<ChannelInfo>> GetChannels()
     {
         var configuration = Plugin.GetConfiguration();
         var channels = new Dictionary<string, ChannelInfo>(StringComparer.OrdinalIgnoreCase);
@@ -84,7 +84,7 @@ public class M3UChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost) : Ch
         SupportsTranscoding = true,
     };
 
-    public override async Task<IEnumerable<MediaSourceInfo>> GetMediaSource(ChannelInfo channel)
+    public async Task<IEnumerable<MediaSourceInfo>> GetMediaSource(ChannelInfo channel)
     {
         if (!_entriesByChannelId.TryGetValue(channel.Id, out var entry))
         {

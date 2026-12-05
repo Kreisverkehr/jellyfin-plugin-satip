@@ -6,14 +6,26 @@ using MediaBrowser.Model.LiveTv;
 
 namespace Kreisverkehr.Jellyfin.Plugin.SatIp;
 
-public abstract class ChannelReader
+public interface IChannelReader
 {
-    private static readonly ConcurrentDictionary<string, ChannelReader> _channelReaders = new(StringComparer.OrdinalIgnoreCase);
+    Task<IEnumerable<ChannelInfo>> GetChannels();
 
-    public static ChannelReader CreateChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost)
+    Task<IEnumerable<MediaSourceInfo>> GetMediaSource(ChannelInfo channel);
+}
+
+public interface IChannelReaderFactory
+{
+    IChannelReader CreateChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost);
+}
+
+public class ChannelReaderFactory : IChannelReaderFactory
+{
+    private readonly ConcurrentDictionary<string, IChannelReader> _channelReaders = new(StringComparer.OrdinalIgnoreCase);
+
+    public IChannelReader CreateChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost)
         => _channelReaders.GetOrAdd(tunerHost.DeviceId, _ => CreateChannelReaderInstance(tunerHost, satIpHost));
 
-    private static ChannelReader CreateChannelReaderInstance(TunerHostInfo tunerHost, SatIpHost satIpHost)
+    private IChannelReader CreateChannelReaderInstance(TunerHostInfo tunerHost, SatIpHost satIpHost)
         => tunerHost.DeviceId.Split('/').Skip(1).First() switch
         {
             var type when type.Equals("M3U", StringComparison.OrdinalIgnoreCase)
@@ -21,16 +33,12 @@ public abstract class ChannelReader
             _ => new EmptyChannelReader()
         };
 
-    public abstract Task<IEnumerable<ChannelInfo>> GetChannels();
-
-    public abstract Task<IEnumerable<MediaSourceInfo>> GetMediaSource(ChannelInfo channel);
-
-    private class EmptyChannelReader : ChannelReader
+    private class EmptyChannelReader : IChannelReader
     {
-        public override Task<IEnumerable<ChannelInfo>> GetChannels()
+        public Task<IEnumerable<ChannelInfo>> GetChannels()
             => Task.FromResult(Enumerable.Empty<ChannelInfo>());
 
-        public override Task<IEnumerable<MediaSourceInfo>> GetMediaSource(ChannelInfo channel)
+        public Task<IEnumerable<MediaSourceInfo>> GetMediaSource(ChannelInfo channel)
             => Task.FromResult(Enumerable.Empty<MediaSourceInfo>());
     }
 }

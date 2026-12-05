@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Runtime.CompilerServices;
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Extensions;
-using Kreisverkehr.Jellyfin.Plugin.SatIp.M3U;
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Upnp;
 using Kreisverkehr.NetUpnp;
 using MediaBrowser.Controller.Configuration;
@@ -29,14 +28,16 @@ public class SatIpClient : ISatIpClient
     private const string SATIP_DEVICE_TYPE = "urn:ses-com:device:SatIPServer:1";
     private readonly IServiceProvider _serviceProvider;
     private readonly IServerConfigurationManager _config;
+    private readonly IChannelReaderFactory _channelReaderFactory;
     private readonly ConcurrentDictionary<string, IReadOnlyList<ChannelInfo>> _channelCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _channelLoadLocks = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _configurationLock = new(1, 1);
 
-    public SatIpClient(IServiceProvider serviceProvider, IServerConfigurationManager config)
+    public SatIpClient(IServiceProvider serviceProvider, IServerConfigurationManager config, IChannelReaderFactory channelReaderFactory)
     {
         _serviceProvider = serviceProvider;
         _config = config;
+        _channelReaderFactory = channelReaderFactory;
     }
 
     public async IAsyncEnumerable<TunerHostInfo> DiscoverServers(int discoveryDurationSeconds, [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -109,7 +110,7 @@ public class SatIpClient : ISatIpClient
             if (host is null)
                 return Enumerable.Empty<ChannelInfo>();
 
-            cachedChannels = (await ChannelReader.CreateChannelReader(tunerHost, host).GetChannels()).ToArray();
+            cachedChannels = (await _channelReaderFactory.CreateChannelReader(tunerHost, host).GetChannels()).ToArray();
 
             await _configurationLock.WaitAsync();
             try
@@ -180,7 +181,7 @@ public class SatIpClient : ISatIpClient
         if (satIpHost is null)
             return [];
 
-        var mediaSources = await ChannelReader.CreateChannelReader(tunerHost, satIpHost).GetMediaSource(channel);
+        var mediaSources = await _channelReaderFactory.CreateChannelReader(tunerHost, satIpHost).GetMediaSource(channel);
         return mediaSources.ToList();
     }
 
@@ -195,78 +196,4 @@ public class SatIpClient : ISatIpClient
 
     public TunerHostInfo? GetTunerHostById(string tunerHostId)
         => _config.GetLiveTvOptions()?.TunerHosts?.FirstOrDefault(t => t.DeviceId == tunerHostId);
-}
-
-public abstract class ChannelReader
-{
-    private static readonly ConcurrentDictionary<string, Lazy<ChannelReader>> _channelReaders = new(StringComparer.OrdinalIgnoreCase);
-
-    public static ChannelReader CreateChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost)
-        => _channelReaders.GetOrAdd(tunerHost.DeviceId, _ => new Lazy<ChannelReader>(() => CreateChannelReaderInstance(tunerHost, satIpHost), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
-
-    private static ChannelReader CreateChannelReaderInstance(TunerHostInfo tunerHost, SatIpHost satIpHost)
-        => tunerHost.DeviceId.Split('/').Skip(1).First() switch
-        {
-            var type when type.Equals("M3U", StringComparison.OrdinalIgnoreCase)
-                => new M3UChannelReader(tunerHost, satIpHost),
-            _ => new EmptyChannelReader()
-        };
-
-    public abstract Task<IEnumerable<ChannelInfo>> GetChannels();
-
-    public abstract Task<IEnumerable<MediaSourceInfo>> GetMediaSource(ChannelInfo channel);
-
-    private class EmptyChannelReader : ChannelReader
-    {
-        public override Task<IEnumerable<ChannelInfo>> GetChannels()
-            => Task.FromResult(Enumerable.Empty<ChannelInfo>());
-
-        public override Task<IEnumerable<MediaSourceInfo>> GetMediaSource(ChannelInfo channel)
-            => Task.FromResult(Enumerable.Empty<MediaSourceInfo>());
-    }
-}
-
-public class SatIpHost : IEquatable<SatIpHost>
-{
-    public required string Host { get; set; }
-    public required SatIpDevice Device { get; set; }
-
-    public IEnumerable<TunerHostInfo> GetTunerHosts()
-    {
-        List<string> deviceCap = Device.SatIpCapabilities?.Split(',')?.ToList() ?? [];
-        if (!string.IsNullOrWhiteSpace(Device.SatIpM3U) || Plugin.GetConfiguration().AdditionalPlaylistUris.Count != 0)
-            deviceCap.Add("M3U-1");
-
-        return deviceCap.Select(CreateTunerHostInfo);
-    }
-
-    private TunerHostInfo CreateTunerHostInfo(string satIpRes)
-    {
-        var capabilityParts = satIpRes.Split('-', 2);
-        var modulationSystem = capabilityParts[0];
-        var friendlyName = string.IsNullOrWhiteSpace(modulationSystem)
-            ? Device.FriendlyName
-            : $"[{modulationSystem}] - {Device.FriendlyName}";
-
-        return new TunerHostInfo
-        {
-            DeviceId = $"{Device.UniqueDeviceName}/{modulationSystem}",
-            FriendlyName = friendlyName,
-            Url = Device.PresentationUrl,
-            Source = modulationSystem,
-            Type = TunerHost.SATIP_TUNER_HOST_TYPE,
-            TunerCount = int.Parse(capabilityParts[1]),
-        };
-    }
-
-    public bool Equals(SatIpHost? other)
-        => other is not null
-        && other.Device.UniqueDeviceName.Equals(Device.UniqueDeviceName, StringComparison.OrdinalIgnoreCase);
-
-    public override int GetHashCode()
-        => StringComparer.OrdinalIgnoreCase.GetHashCode(Device.UniqueDeviceName);
-
-    public override bool Equals(object? obj)
-        => obj is SatIpHost satIpHost
-        && Equals(satIpHost);
 }

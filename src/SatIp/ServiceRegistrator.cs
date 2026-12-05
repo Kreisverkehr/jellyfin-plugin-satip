@@ -1,5 +1,6 @@
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Dvb;
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Media;
+using Kreisverkehr.Jellyfin.Plugin.SatIp.Picons;
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Rtsp;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.LiveTv;
@@ -23,6 +24,7 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<ISatIpLiveStreamFactory, SatIpLiveStreamFactory>();
         serviceCollection.AddSingleton<IProbeStreamRegistry, ProbeStreamRegistry>();
         serviceCollection.AddSingleton<IStreamProbeHelper, StreamProbeHelper>();
+        serviceCollection.AddSingleton<IChannelReaderFactory, ChannelReaderFactory>();
         serviceCollection.AddKeyedTransient<IEpgScanner, EpgScanner>("dvb");
         serviceCollection.AddDvbMetadataDecoder();
     }

@@ -18,6 +18,12 @@ This project is a Jellyfin plugin that connects SAT>IP servers to Jellyfin Live 
 5. Open the plugin catalog, select the "SAT>IP Live TV Tuner" plugin, and install it.
 6. Restart Jellyfin if required.
 
+## Development Container
+
+Open the repository in VS Code and run **Dev Containers: Reopen in Container**. On container start, the setup checks out Jellyfin and jellyfin-web at `v12.4` and builds both projects. Press F5 to publish the plugin, copy it into the container's persistent Jellyfin data volume, and launch the server at `http://localhost:8096`.
+
+The container requests host networking for SSDP and UPnP. Docker Desktop 4.34 or newer requires host networking to be enabled in Docker Desktop settings; its host network implementation does not forward IP multicast, so SSDP discovery may still require running the devcontainer with native Linux Docker.
+
 ## Why I Started This Project
 
 I started this project because I was looking for a straightforward way to use my FRITZ!Box as a Live TV source in Jellyfin. I wanted to connect it directly, rather than set up another service in between, such as TVHeadend or NextPVR.

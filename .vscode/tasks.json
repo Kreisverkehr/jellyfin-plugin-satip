@@ -3,55 +3,85 @@
     "version": "2.0.0",
     "tasks": [
         {
-        // A chain task - build the plugin, then copy it to your
-        // jellyfin server's plugin directory
-        "label": "build-and-copy",
-        "dependsOrder": "sequence",
-        "dependsOn": ["build", "make-plugin-dir", "copy-dll"]
+            // Container install chain
+            "label": "build-and-copy-container",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "build",
+                "make-plugin-dir-container",
+                "copy-plugin-container"
+            ]
         },
         {
-        // Build the plugin
-        "label": "build",
-        "command": "dotnet",
-        "type": "shell",
-        "args": [
-            "publish",
-            "${workspaceFolder}/${config:pluginName}.slnx",
-            "-c",
-            "Debug",
-            "/property:GenerateFullPaths=true",
-            "/consoleloggerparameters:NoSummary"
-        ],
-        "group": "build",
-        "presentation": {
-            "reveal": "silent"
+            // Windows install chain
+            "label": "build-and-copy-windows",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "build",
+                "make-plugin-dir-windows",
+                "copy-plugin-windows"
+            ]
         },
-        "problemMatcher": "$msCompile"
+        {
+            // Build the plugin
+            "label": "build",
+            "command": "dotnet",
+            "type": "process",
+            "args": [
+                "publish",
+                "${workspaceFolder}/${config:pluginName}.slnx",
+                "-c",
+                "Debug",
+                "-p:GenerateFullPaths=true",
+                "-clp:NoSummary"
+            ],
+            "group": "build",
+            "presentation": {
+                "reveal": "silent"
+            },
+            "problemMatcher": "$msCompile"
         },
         {
             // Ensure the plugin directory exists before trying to use it
-            "label": "make-plugin-dir",
-            "type": "shell",
+            "label": "make-plugin-dir-container",
+            "type": "process",
             "command": "mkdir",
             "args": [
-            "-Force",
-            "-Path",
-            "${config:jellyfinDataDir}/plugins/${config:pluginName}/"
+                "-p",
+                "${config:jellyfinDataDirContainer}/plugins/${config:pluginName}/"
             ]
         },
         {
-            // Copy the plugin dll to the jellyfin plugin install path
-            // This command copies every .dll from the build directory to the plugin dir
-            // Usually, you probablly only need ${config:pluginName}.dll
-            // But some plugins may bundle extra requirements
-            "label": "copy-dll",
-            "type": "shell",
+            "label": "copy-plugin-container",
+            "type": "process",
             "command": "cp",
             "args": [
-            "./src/${config:pluginName}/bin/Debug/net10.0/publish/*",
-            "${config:jellyfinDataDir}/plugins/${config:pluginName}/"
+                "-a",
+                "${workspaceFolder}/src/${config:pluginName}/bin/Debug/net10.0/publish/.",
+                "${config:jellyfinDataDirContainer}/plugins/${config:pluginName}/"
             ]
-
         },
+        {
+            "label": "make-plugin-dir-windows",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": [
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "New-Item -ItemType Directory -Force -Path '${config:jellyfinDataDirWindows}/plugins/${config:pluginName}' | Out-Null"
+            ]
+        },
+        {
+            "label": "copy-plugin-windows",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": [
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "Copy-Item -Path '${workspaceFolder}/src/${config:pluginName}/bin/Debug/net10.0/publish/*' -Destination '${config:jellyfinDataDirWindows}/plugins/${config:pluginName}/' -Recurse -Force"
+            ]
+        }
     ]
 }

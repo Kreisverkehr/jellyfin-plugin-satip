@@ -1,15 +1,13 @@
- {
-     // jellyfinDir : The directory of the cloned jellyfin server project
-     // This needs to be built once before it can be used
-     "jellyfinDir"     : "${workspaceFolder}/../../jellyfin/Jellyfin.Server",
-     // jellyfinWebDir : The directory of the cloned jellyfin-web project
-     // This needs to be built once before it can be used
-     "jellyfinWebDir"  : "${workspaceFolder}/../../jellyfin-web",
-     // jellyfinDataDir : the root data directory for a running jellyfin instance
-     // This is where jellyfin stores its configs, plugins, metadata etc
-     // This is platform specific by default, but on Windows defaults to
-     // ${env:LOCALAPPDATA}/jellyfin
-     "jellyfinDataDir" : "${env:LOCALAPPDATA}/jellyfin",
-     // The name of the plugin
-     "pluginName" : "SatIp",
- }
+{
+    // Container checkouts are created and built by the devcontainer startup script.
+    "jellyfinDirContainer": "${workspaceFolder}/.devcontainer/deps/jellyfin/Jellyfin.Server",
+    "jellyfinWebDirContainer": "${workspaceFolder}/.devcontainer/deps/jellyfin-web",
+    // Persisted in the devcontainer's jellyfin-satip-data volume.
+    "jellyfinDataDirContainer": "/var/lib/jellyfin",
+    // Windows paths retain the sibling checkouts used by the original setup.
+    "jellyfinDirWindows": "${workspaceFolder}/../../jellyfin/Jellyfin.Server",
+    "jellyfinWebDirWindows": "${workspaceFolder}/../../jellyfin-web",
+    "jellyfinDataDirWindows": "${env:LOCALAPPDATA}/jellyfin",
+    // The name of the plugin
+    "pluginName": "SatIp",
+}

@@ -1,0 +1,29 @@
+{
+    "name": "Jellyfin SAT>IP Plugin",
+    "build": {
+        "dockerfile": "Dockerfile"
+    },
+    "features": {
+        "ghcr.io/devcontainers/features/dotnet:2": {
+            "version": "10.0"
+        },
+        "ghcr.io/devcontainers/features/node:1": {
+            "version": "24"
+        }
+    },
+    "runArgs": [
+        "--network=host"
+    ],
+    "mounts": [
+        "source=jellyfin-satip-data,target=/var/lib/jellyfin,type=volume"
+    ],
+    "remoteUser": "vscode",
+    "postStartCommand": "bash .devcontainer/startup.sh",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-dotnettools.csdevkit"
+            ]
+        }
+    }
+}

@@ -10,4 +10,7 @@
     "jellyfinDataDirWindows": "${env:LOCALAPPDATA}/jellyfin",
     // The name of the plugin
     "pluginName": "SatIp",
+    "git.repositoryScanIgnoredFolders": [
+        "**/.devcontainer/deps"
+    ],
 }

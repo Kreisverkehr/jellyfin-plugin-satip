@@ -15,7 +15,7 @@ public class ListingsProvider : IListingsProvider
     private readonly ISatIpClient _satIpClient;
     private readonly ITaskManager _taskManager;
     private readonly IServiceProvider _serviceProvider;
-    private readonly Dictionary<Uri, (AsyncServiceScope scope, IEpgScanner epgScanner)> _scanners = [];
+    private readonly Dictionary<Uri, (AsyncServiceScope scope, IMetadataProvider epgScanner)> _scanners = [];
 
     public string Name => "SAT>IP";
 
@@ -66,7 +66,7 @@ public class ListingsProvider : IListingsProvider
             return Enumerable.Empty<MediaBrowser.Controller.LiveTv.ProgramInfo>();
 
         _logger?.LogStartEpgScan(channelId);
-        var programs = await epgScanner.ScanAsync(channelId, streamUri, startDateUtc, endDateUtc, cancellationToken)
+        var programs = await epgScanner.GetProgramInfoAsync(channelId, streamUri, startDateUtc, endDateUtc, cancellationToken)
             .Distinct()
             .OrderBy(p => p.StartDate)
             .ToListAsync(cancellationToken);
@@ -91,7 +91,7 @@ public class ListingsProvider : IListingsProvider
         }
     }
 
-    private async Task<IEpgScanner?> GetScannerAsync(string channelId, CancellationToken cancellationToken = default)
+    private async Task<IMetadataProvider?> GetScannerAsync(string channelId, CancellationToken cancellationToken = default)
     {
         var streamUri = await GetStreamUriForChannel(channelId, cancellationToken);
 
@@ -104,7 +104,7 @@ public class ListingsProvider : IListingsProvider
             if (!_scanners.ContainsKey(multiplexUri))
             {
                 var scope = _serviceProvider.CreateAsyncScope();
-                _scanners.Add(multiplexUri, (scope, scope.ServiceProvider.GetRequiredKeyedService<IEpgScanner>("dvb")));
+                _scanners.Add(multiplexUri, (scope, scope.ServiceProvider.GetRequiredService<IMetadataProvider>()));
             }
         }
 

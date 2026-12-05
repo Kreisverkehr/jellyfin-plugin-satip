@@ -21,6 +21,12 @@ public interface IChannelReaderFactory
 public class ChannelReaderFactory : IChannelReaderFactory
 {
     private readonly ConcurrentDictionary<string, IChannelReader> _channelReaders = new(StringComparer.OrdinalIgnoreCase);
+    private readonly IServiceProvider _serviceProvider;
+
+    public ChannelReaderFactory(IServiceProvider serviceProvider)
+    {
+        _serviceProvider = serviceProvider;
+    }
 
     public IChannelReader CreateChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost)
         => _channelReaders.GetOrAdd(tunerHost.DeviceId, _ => CreateChannelReaderInstance(tunerHost, satIpHost));
@@ -29,7 +35,7 @@ public class ChannelReaderFactory : IChannelReaderFactory
         => tunerHost.DeviceId.Split('/').Skip(1).First() switch
         {
             var type when type.Equals("M3U", StringComparison.OrdinalIgnoreCase)
-                => new M3UChannelReader(tunerHost, satIpHost),
+                => new M3UChannelReader(tunerHost, satIpHost, _serviceProvider),
             _ => new EmptyChannelReader()
         };
 

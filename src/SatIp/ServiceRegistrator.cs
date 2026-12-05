@@ -25,7 +25,7 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<IProbeStreamRegistry, ProbeStreamRegistry>();
         serviceCollection.AddSingleton<IStreamProbeHelper, StreamProbeHelper>();
         serviceCollection.AddSingleton<IChannelReaderFactory, ChannelReaderFactory>();
-        serviceCollection.AddKeyedTransient<IEpgScanner, EpgScanner>("dvb");
+        serviceCollection.AddTransient<IMetadataProvider, MetadataProvider>();
         serviceCollection.AddDvbMetadataDecoder();
     }
 }

@@ -1,13 +1,17 @@
+using Kreisverkehr.Jellyfin.Plugin.SatIp.Dvb;
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Extensions;
+using Kreisverkehr.Jellyfin.Plugin.SatIp.Rtsp;
 using MediaBrowser.Controller.LiveTv;
 using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.LiveTv;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kreisverkehr.Jellyfin.Plugin.SatIp.M3U;
 
-public class M3UChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost) : IChannelReader
+public class M3UChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost, IServiceProvider serviceProvider) : IChannelReader
 {
     private readonly Dictionary<string, M3uEntry> _entriesByChannelId = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<Uri, (AsyncServiceScope scope, IMetadataProvider provider)> _providers = [];
 
     public async Task<IEnumerable<ChannelInfo>> GetChannels()
     {
@@ -19,7 +23,7 @@ public class M3UChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost) : IC
         {
             foreach (var entry in await ReadPlaylist(playlistLocation, satIpHost.Host, configuration.ReplacePlaylistHostWithTunerHost))
             {
-                var channel = CreateChannelInfo(entry);
+                var channel = await CreateChannelInfo(entry);
                 channels[channel.Id] = channel;
                 _entriesByChannelId[channel.Id] = entry;
             }
@@ -29,13 +33,25 @@ public class M3UChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost) : IC
         {
             foreach (var entry in await ReadPlaylist(satIpHost.Device.SatIpM3U))
             {
-                var channel = CreateChannelInfo(entry);
+                var channel = await CreateChannelInfo(entry);
                 channels[channel.Id] = channel;
                 _entriesByChannelId[channel.Id] = entry;
             }
         }
 
         return channels.Values;
+    }
+
+    public async Task<IEnumerable<MediaSourceInfo>> GetMediaSource(ChannelInfo channel)
+    {
+        if (!_entriesByChannelId.TryGetValue(channel.Id, out var entry))
+        {
+            await GetChannels();
+        }
+
+        return _entriesByChannelId.TryGetValue(channel.Id, out entry)
+            ? [await CreateMediaSourceInfo(entry)]
+            : [];
     }
 
     private async Task<IEnumerable<M3uEntry>> ReadPlaylist(string playlistLocation, string? replacementHost = null, bool replaceHost = false)
@@ -57,19 +73,22 @@ public class M3UChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost) : IC
         return playlist.Entries;
     }
 
-    private ChannelInfo CreateChannelInfo(M3uEntry entry) => new()
+    private async Task<ChannelInfo> CreateChannelInfo(M3uEntry entry, CancellationToken cancellationToken = default) => new()
     {
-        Id = $"{tunerHost.DeviceId}/{entry.MediaUri.Query}",
+        Id = $"{tunerHost.DeviceId}/{await GetProvider(entry.MediaUri).GetChannelKey(entry.MediaUri, cancellationToken)}",
         Name = entry.Title,
         Number = entry.TvgChno >= 0 ? entry.TvgChno.ToString() : string.Empty,
         ImageUrl = entry.TvgLogo,
         HasImage = !string.IsNullOrWhiteSpace(entry.TvgLogo),
-        TunerHostId = tunerHost.DeviceId
+        TunerHostId = tunerHost.DeviceId,
+        ChannelGroup = await GetProvider(entry.MediaUri).GetChannelServiceProvider(entry.MediaUri, cancellationToken),
+        ChannelType = await GetProvider(entry.MediaUri).GetChannelType(entry.MediaUri, cancellationToken),
+        IsHD = await GetProvider(entry.MediaUri).GetChannelIsHD(entry.MediaUri, cancellationToken),
     };
 
-    private MediaSourceInfo CreateMediaSourceInfo(M3uEntry entry) => new()
+    private async Task<MediaSourceInfo> CreateMediaSourceInfo(M3uEntry entry, CancellationToken cancellationToken = default) => new()
     {
-        Id = $"{tunerHost.DeviceId}/{entry.MediaUri.Query}".ToMd5Guid().ToString(),
+        Id = $"{tunerHost.DeviceId}/{await GetProvider(entry.MediaUri).GetChannelKey(entry.MediaUri, cancellationToken)}".ToMd5Guid().ToString(),
         Path = entry.MediaUri.ToString(),
         Protocol = entry.MediaUri.MediaProtocol,
         Container = "ts",
@@ -84,15 +103,19 @@ public class M3UChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost) : IC
         SupportsTranscoding = true,
     };
 
-    public async Task<IEnumerable<MediaSourceInfo>> GetMediaSource(ChannelInfo channel)
+    private IMetadataProvider GetProvider(Uri streamUri)
     {
-        if (!_entriesByChannelId.TryGetValue(channel.Id, out var entry))
+        var multiplexUri = streamUri?.GetMultiplexUri() ?? throw new ArgumentException("Invalid stream uri", nameof(streamUri));
+
+        lock (_providers)
         {
-            await GetChannels();
+            if (!_providers.ContainsKey(multiplexUri))
+            {
+                var scope = serviceProvider.CreateAsyncScope();
+                _providers.Add(multiplexUri, (scope, scope.ServiceProvider.GetRequiredService<IMetadataProvider>()));
+            }
         }
 
-        return _entriesByChannelId.TryGetValue(channel.Id, out entry)
-            ? [CreateMediaSourceInfo(entry)]
-            : [];
+        return _providers[multiplexUri].provider;
     }
 }

@@ -1,5 +1,6 @@
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Extensions;
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Media;
+using Kreisverkehr.Jellyfin.Plugin.SatIp.Picons;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Library;

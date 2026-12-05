@@ -85,7 +85,7 @@ public partial class StreamProbeHelper : IStreamProbeHelper
     {
         { Codec: null } => true,
         { Codec: "DVBSUB" } => !AvailableDecoders.Contains("dvbsub"),
-        { Codec: "DVBTXT" } => !AvailableDecoders.Contains("libzvbi_teletextdec"),
+        // { Codec: "DVBTXT" } => !AvailableDecoders.Contains("libzvbi_teletextdec"),
         { Type: MediaStreamType.Audio } or { Type: MediaStreamType.Video } => false,
         _ => true
     };

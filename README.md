@@ -64,6 +64,10 @@ Once a tuner has been configured, the plugin automatically creates the TV guide 
 
 Showing a visible confirmation of the selected device before saving requires changes to Jellyfin Web; the plugin cannot change this built-in setup form on its own.
 
+### Subtitle Support
+
+DVB subtitles (DVB-SUB) are exposed when the installed FFmpeg build supports decoding them. DVB teletext subtitles (DVB-TXT) are currently not exposed: Jellyfin's live transcoding path does not let the plugin select the teletext subtitle page, so treating teletext as a graphical subtitle can render every teletext page over the video. Support may be revisited if Jellyfin provides a way to pass a teletext page selection to FFmpeg.
+
 ### EPG Status
 
 EPG collection is now performed per multiplex and the custom DVB decoder is used during scanning. This reduces the issue where scans could be incomplete or stall when the schedule data is not received in the expected time window.

@@ -51,25 +51,25 @@ public class MetadataProvider : IMetadataProvider
         }
     }
 
-    public async Task<string> GetChannelKey(Uri streamUri, CancellationToken cancellationToken = default)
+    public async Task<ChannelKey> GetChannelKey(Uri streamUri, CancellationToken cancellationToken = default)
     {
         if (_dvbMetadata.ProgramAssociationTable.TransportStreamId == 0 || _dvbMetadata.ActualTransportStreamServiceDescriptionTable is null)
         {
-            await RunScanMultiplexAsync(streamUri.GetMultiplexUri(), TimeSpan.FromSeconds(2), cancellationToken);
+            await RunScanMultiplexAsync(streamUri.GetMultiplexUri(), TimeSpan.FromSeconds(5), cancellationToken);
         }
 
         var requestedServiceId = GetServiceIdInternal(streamUri);
         if (requestedServiceId is null || _dvbMetadata.ActualTransportStreamServiceDescriptionTable is null)
-            return string.Empty;
+            return default;
 
-        return $"{requestedServiceId:X4}:{_dvbMetadata.ActualTransportStreamServiceDescriptionTable.TransportStreamId:X4}:{_dvbMetadata.ActualTransportStreamServiceDescriptionTable.OriginalNetworkId:X4}";
+        return new(requestedServiceId.Value, _dvbMetadata.ActualTransportStreamServiceDescriptionTable.TransportStreamId, _dvbMetadata.ActualTransportStreamServiceDescriptionTable.OriginalNetworkId);
     }
 
     public async Task<string> GetChannelServiceProvider(Uri streamUri, CancellationToken cancellationToken = default)
     {
         if (_dvbMetadata.ProgramAssociationTable.TransportStreamId == 0 || _dvbMetadata.ActualTransportStreamServiceDescriptionTable is null)
         {
-            await RunScanMultiplexAsync(streamUri.GetMultiplexUri(), TimeSpan.FromSeconds(2), cancellationToken);
+            await RunScanMultiplexAsync(streamUri.GetMultiplexUri(), TimeSpan.FromSeconds(5), cancellationToken);
         }
 
         var requestedServiceId = GetServiceIdInternal(streamUri);
@@ -87,7 +87,7 @@ public class MetadataProvider : IMetadataProvider
     {
         if (_dvbMetadata.ProgramAssociationTable.TransportStreamId == 0 || _dvbMetadata.ActualTransportStreamServiceDescriptionTable is null)
         {
-            await RunScanMultiplexAsync(streamUri.GetMultiplexUri(), TimeSpan.FromSeconds(2), cancellationToken);
+            await RunScanMultiplexAsync(streamUri.GetMultiplexUri(), TimeSpan.FromSeconds(5), cancellationToken);
         }
 
         var requestedServiceId = GetServiceIdInternal(streamUri);
@@ -105,7 +105,7 @@ public class MetadataProvider : IMetadataProvider
     {
         if (_dvbMetadata.ProgramAssociationTable.TransportStreamId == 0 || _dvbMetadata.ActualTransportStreamServiceDescriptionTable is null)
         {
-            await RunScanMultiplexAsync(streamUri.GetMultiplexUri(), TimeSpan.FromSeconds(2), cancellationToken);
+            await RunScanMultiplexAsync(streamUri.GetMultiplexUri(), TimeSpan.FromSeconds(5), cancellationToken);
         }
 
         var requestedServiceId = GetServiceIdInternal(streamUri);

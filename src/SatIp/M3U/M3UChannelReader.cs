@@ -1,5 +1,6 @@
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Dvb;
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Extensions;
+using Kreisverkehr.Jellyfin.Plugin.SatIp.Picons;
 using Kreisverkehr.Jellyfin.Plugin.SatIp.Rtsp;
 using MediaBrowser.Controller.LiveTv;
 using MediaBrowser.Model.Dto;
@@ -75,11 +76,11 @@ public class M3UChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost, ISer
 
     private async Task<ChannelInfo> CreateChannelInfo(M3uEntry entry, CancellationToken cancellationToken = default) => new()
     {
-        Id = $"{tunerHost.DeviceId}/{await GetProvider(entry.MediaUri).GetChannelKey(entry.MediaUri, cancellationToken)}",
+        Id = $"{tunerHost.DeviceId}/{FormatChannelKey(await GetProvider(entry.MediaUri).GetChannelKey(entry.MediaUri, cancellationToken))}",
         Name = entry.Title,
         Number = entry.TvgChno >= 0 ? entry.TvgChno.ToString() : string.Empty,
-        ImageUrl = entry.TvgLogo,
-        HasImage = !string.IsNullOrWhiteSpace(entry.TvgLogo),
+        ImageUrl = serviceProvider.GetRequiredService<ISrpIndex>().GetPiconUri(await GetProvider(entry.MediaUri).GetChannelKey(entry.MediaUri, cancellationToken), entry.MediaUri)?.ToString(),
+        HasImage = serviceProvider.GetRequiredService<ISrpIndex>().GetPiconUri(await GetProvider(entry.MediaUri).GetChannelKey(entry.MediaUri, cancellationToken), entry.MediaUri) != null,
         TunerHostId = tunerHost.DeviceId,
         ChannelGroup = await GetProvider(entry.MediaUri).GetChannelServiceProvider(entry.MediaUri, cancellationToken),
         ChannelType = await GetProvider(entry.MediaUri).GetChannelType(entry.MediaUri, cancellationToken),
@@ -102,6 +103,9 @@ public class M3UChannelReader(TunerHostInfo tunerHost, SatIpHost satIpHost, ISer
         SupportsDirectPlay = true,
         SupportsTranscoding = true,
     };
+
+    private string FormatChannelKey(ChannelKey key)
+        => $"{key.ServiceId:X4}:{key.TransportStreamId:X4}:{key.OriginalNetworkId:X4}";
 
     private IMetadataProvider GetProvider(Uri streamUri)
     {
